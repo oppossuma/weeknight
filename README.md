@@ -4,6 +4,15 @@ A weekly family dinner planner that installs on your phone's home screen. Plan a
 
 It's a static web app: no server, no account and no build step. It works offline once opened.
 
+## What it does
+
+- **Kitchen:** keep track of what's in the fridge, freezer and pantry. Planning favors dinners that use it, the grocery list buys only what's missing, and items nearing the end of their fridge window are flagged. After shopping, **Put groceries away** adds what's left of each package.
+- **Your prices:** tap any price on the grocery list to enter what your store actually charges, and the package size. Your price is used from then on.
+- **Cook mode:** a full-screen, step-by-step view with large text that keeps the screen on, with one-tap timers taken from the steps.
+- **Add recipes:** describe a dish, paste a recipe, take a photo of a cookbook page or card, or give a link, and Claude turns it into a Weeknight recipe with grocery packages.
+- **Store order and large text:** put the list's sections in the order you walk your store, and switch to large text in the aisle.
+- **Who's at the table:** rate dinners per person, so planning stops proposing what someone won't eat.
+
 ## Install on your phone
 
 Open the app's address (the GitHub Pages URL for this repository), then:
@@ -15,10 +24,11 @@ It then opens full screen from its own icon, like any other app.
 
 ## Claude planning
 
-**Plan with Claude**, **Ask Claude for new ideas** and **Add a dish with Claude** need an Anthropic API key. Add one under **Household** in the app. You can create a key in the Claude Console at <https://platform.claude.com/settings/keys>; calls are billed to that Anthropic account.
+**Plan with Claude**, **Ask Claude for new ideas** and adding recipes need an Anthropic API key. Add one under **Household** in the app. You can create a key in the Claude Console at <https://platform.claude.com/settings/keys>; calls are billed to that Anthropic account.
 
 - The key is stored only on that device and sent only to `api.anthropic.com`. Anyone who can open the app on the device can use it, so set a spend limit in the Console.
 - Requests use `claude-opus-5-5` at medium effort, through the official Anthropic SDK (`vendor/anthropic-sdk.mjs`, `@anthropic-ai/sdk` 1.16.0 bundled with esbuild). Server-side refusal fallbacks are on (`fallbacks: "default"`).
+- A recipe link is opened by Claude's web fetch tool on Anthropic's side, and a photo is sent to Claude scaled down to at most 1600 pixels.
 - Without a key, everything else works, including **Quick propose**, which plans instantly from the built-in recipe library.
 
 ## Your data

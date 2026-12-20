@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached on install and refreshed in the background,
 // so a new version shows up the next time the app is opened. Calls to Anthropic are never cached.
-const VERSION = 'weeknight-1';
+const VERSION = 'weeknight-2';
 const SHELL = ['./', 'index.html', 'app.js', 'data.js', 'platform.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'vendor/anthropic-sdk.mjs'];
 
 self.addEventListener('install', e => {

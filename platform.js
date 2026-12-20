@@ -23,20 +23,36 @@
     throw { code: 'parse' };
   }
 
-  async function ask(input) {
+  const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+
+  async function ask(input, opts = {}) {
     if (!navigator.onLine) throw { code: 'offline' };
     const prompt = typeof input === 'string' ? input : input.at(-1).content;
+    const content = [];
+    for (const img of (opts.images || []).slice(0, 4)) {
+      const type = /^image\/(jpeg|png|gif|webp)$/.test(img.type) ? img.type : 'image/jpeg';
+      content.push({ type: 'image', source: { type: 'base64', media_type: type, data: await b64(img) } });
+    }
+    content.push({ type: 'text', text: prompt });
+    const messages = [{ role: 'user', content }];
     const c = await client();
     let msg;
     try {
-      msg = await c.beta.messages.create({
-        model: 'claude-opus-5-5',
-        max_tokens: 16000,
-        output_config: { effort: 'medium' },
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        messages: [{ role: 'user', content: prompt }]
-      });
+      // A recipe link is read with Claude's web fetch tool, which runs on Anthropic's side.
+      // A long server-tool turn can pause; send it back to let Claude carry on.
+      for (let turn = 0; turn < 4; turn++) {
+        msg = await c.beta.messages.create({
+          model: 'claude-opus-5-5',
+          max_tokens: 16000,
+          output_config: { effort: 'medium' },
+          betas: ['server-side-fallback-2026-07-01'],
+          fallbacks: 'default',
+          ...(opts.url ? { tools: [{ type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 3 }] } : {}),
+          messages
+        });
+        if (msg.stop_reason !== 'pause_turn') break;
+        messages.push({ role: 'assistant', content: msg.content });
+      }
     } catch (e) {
       const s = e?.status, m = String(e?.message || '');
       throw { code: s === 401 || s === 403 ? 'bad_key' : s === 429 || s === 529 ? 'rate_limited' : /credit balance/i.test(m) ? 'no_credit' : navigator.onLine ? 'unavailable' : 'offline', message: m };
@@ -45,9 +61,10 @@
     return msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
   }
 
-  const sample = async input => ({ text: await ask(input), truncated: false });
-  sample.json = async input => parseJSON(await ask(input));
-  sample.limits = async () => ({ images: false, webSearch: false });
+  const sample = async (input, opts) => ({ text: await ask(input, opts), truncated: false });
+  sample.json = async (input, opts) => parseJSON(await ask(input, opts));
+  sample.limits = async () => ({ images: true, webSearch: false });
+  sample.links = true;
 
   const downloads = {
     async save({ filename, data }) {
